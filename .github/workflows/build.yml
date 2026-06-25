@@ -1,0 +1,120 @@
+name: Build YouTube Search APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: yes | sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+
+      - name: Stage 1 - Unpack project (youtube_search)
+        run: |
+          cat > /tmp/yt.b64 << 'B64EOF'
+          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
+          B64EOF
+          base64 -d /tmp/yt.b64 > /tmp/yt.tar.gz
+          tar xzf /tmp/yt.tar.gz -C .
+          ls -R youtube_search
+
+      - name: Download Gradle 8.7 and generate wrapper
+        run: |
+          curl -sSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          cd youtube_search
+          /opt/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin
+
+      - name: Commit youtube_search to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add youtube_search
+          git commit -m "Add youtube_search Android project [skip ci]" || echo "Nothing to commit"
+          git push
+
+      - name: Stage 2 - Build APK
+        run: |
+          cd youtube_search
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-search-apk
+          path: youtube_search/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
